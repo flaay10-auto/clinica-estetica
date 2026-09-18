@@ -1,0 +1,33 @@
+# Ambiente
+.env
+.env.local
+.env.*.local
+
+# Dependências
+node_modules/
+
+# Build
+dist/
+dist-ssr/
+*.local
+
+# Editor
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Deno / Supabase
+.supabase/
+
+# Logs
+*.log
+npm-debug.log*
+
+# SO
+.DS_Store
+Thumbs.db
+
+# Documentos internos de auditoria/ops — citam segredos (mesmo que já
+# rotacionados) e não fazem parte do app deployável.
+audit-report.html
+supabase/security_fixes.sql

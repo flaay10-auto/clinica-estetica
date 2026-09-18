@@ -1,0 +1,90 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-base: #FDFAF8;
+  --bg-sidebar: #FFF5F5;
+  --bg-card: #FFFFFF;
+  --border-card: #F0E0DC;
+  --primary: #C47E7E;
+  --primary-hover: #A85F5F;
+  --primary-light: #FAF0EE;
+  --text-main: #2D2020;
+  --text-muted: #8A6A6A;
+  --success: #7A9E87;
+  --warning: #E8A87C;
+  --error: #C47E7E;
+  --sidebar-active: #F5E6E6;
+
+  --shadow-card: 0 1px 3px rgba(196, 126, 126, 0.08), 0 1px 2px rgba(45, 32, 32, 0.04);
+  --shadow-modal: 0 20px 60px rgba(45, 32, 32, 0.15);
+  --shadow-dropdown: 0 4px 16px rgba(45, 32, 32, 0.10);
+}
+
+.dark {
+  --bg-base: #1A1218;
+  --bg-sidebar: #221519;
+  --bg-card: #2D1E20;
+  --border-card: #3D2A2A;
+  --primary: #C47E7E;
+  --primary-hover: #A85F5F;
+  --primary-light: #3D2525;
+  --text-main: #F5EAE8;
+  --text-muted: #A08080;
+  --success: #7A9E87;
+  --warning: #E8A87C;
+  --error: #C47E7E;
+  --sidebar-active: #3D2020;
+
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.4), 0 1px 2px rgba(0, 0, 0, 0.2);
+  --shadow-modal: 0 20px 60px rgba(0, 0, 0, 0.6);
+  --shadow-dropdown: 0 4px 16px rgba(0, 0, 0, 0.4);
+}
+
+* {
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+/* Tipografia */
+h1, h2, h3, h4, .font-heading {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+}
+
+body, button, input, select, textarea, .font-sans {
+  font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* FullCalendar — adapta as variáveis do plugin aos tokens do design system */
+.fc-theme-clinic {
+  --fc-border-color: var(--border-card);
+  --fc-page-bg-color: var(--bg-card);
+  --fc-neutral-bg-color: var(--primary-light);
+  --fc-neutral-text-color: var(--text-muted);
+  --fc-today-bg-color: var(--primary-light);
+  --fc-now-indicator-color: var(--primary);
+  --fc-event-text-color: #fff;
+  --fc-non-business-color: rgba(138, 106, 106, 0.06);
+  --fc-highlight-color: var(--primary-light);
+  --fc-small-font-size: 0.75rem;
+  font-family: 'DM Sans', sans-serif;
+  color: var(--text-main);
+  overflow-x: auto;
+}
+.fc-theme-clinic .fc-scrollgrid,
+.fc-theme-clinic table {
+  min-width: 640px;
+}
+.fc-theme-clinic .fc-col-header-cell-cushion,
+.fc-theme-clinic .fc-timegrid-axis-cushion,
+.fc-theme-clinic .fc-timegrid-slot-label-cushion {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  text-decoration: none;
+}
+.fc-theme-clinic .fc-event {
+  border-radius: 6px;
+  border: none;
+  padding: 1px 4px;
+  cursor: pointer;
+}
