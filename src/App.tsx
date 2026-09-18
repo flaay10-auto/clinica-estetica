@@ -11,6 +11,7 @@ import CRM from './pages/CRM'
 import LeadsClientes from './pages/LeadsClientes'
 import Agenda from './pages/Agenda'
 import DocumentacaoAPI from './pages/DocumentacaoAPI'
+import Configuracoes from './pages/Configuracoes'
 
 function PrivateRoute({ children }: { children: React.ReactNode }) {
   const { session, loading } = useAuth()
@@ -71,6 +72,14 @@ function AppRoutes() {
         element={
           <PrivateRoute>
             <DocumentacaoAPI />
+          </PrivateRoute>
+        }
+      />
+      <Route
+        path="/configuracoes"
+        element={
+          <PrivateRoute>
+            <Configuracoes />
           </PrivateRoute>
         }
       />
