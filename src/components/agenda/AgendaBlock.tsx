@@ -5,7 +5,7 @@ import interactionPlugin from '@fullcalendar/interaction'
 import type { DateClickArg } from '@fullcalendar/interaction'
 import type { EventClickArg } from '@fullcalendar/core'
 import ptBrLocale from '@fullcalendar/core/locales/pt-br'
-import { Pencil, Trash2 } from 'lucide-react'
+import { Pencil, Trash2, Copy, Check } from 'lucide-react'
 import { Card } from '../ui/Card'
 import { supabase } from '../../lib/supabase'
 import { DIA_TO_FC_DOW } from '../../lib/dias'
@@ -25,6 +25,17 @@ interface AgendaBlockProps {
 export function AgendaBlock({ agenda, weekStart, isAdmin, onEdit, onDelete, onSlotClick, onEventClick }: AgendaBlockProps) {
   const [agendamentos, setAgendamentos] = useState<Agendamento[]>([])
   const [businessHours, setBusinessHours] = useState<any[]>([])
+  const [copied, setCopied] = useState(false)
+
+  async function handleCopyId() {
+    try {
+      await navigator.clipboard.writeText(agenda.id)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      // ignora
+    }
+  }
 
   const weekEnd = useMemo(() => addDaysSP(weekStart, 6), [weekStart])
 
@@ -103,13 +114,25 @@ export function AgendaBlock({ agenda, weekStart, isAdmin, onEdit, onDelete, onSl
 
   return (
     <Card padding="none" className="overflow-hidden">
-      <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--border-card)]">
-        <div className="flex items-center gap-2.5">
-          <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: agenda.cor }} />
-          <h3 className="font-heading text-lg font-semibold text-[var(--text-main)]">{agenda.nome}</h3>
+      <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--border-card)] gap-3">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2.5">
+            <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: agenda.cor }} />
+            <h3 className="font-heading text-lg font-semibold text-[var(--text-main)] truncate">{agenda.nome}</h3>
+          </div>
+          <div className="flex items-center gap-1.5 mt-0.5 pl-5">
+            <code className="text-xs text-[var(--text-muted)] truncate">{agenda.id}</code>
+            <button
+              onClick={handleCopyId}
+              className="p-0.5 rounded text-[var(--text-muted)] hover:text-[var(--primary)] transition-colors shrink-0"
+              title="Copiar ID da agenda"
+            >
+              {copied ? <Check size={12} /> : <Copy size={12} />}
+            </button>
+          </div>
         </div>
         {isAdmin && (
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1 shrink-0">
             <button
               onClick={() => onEdit(agenda)}
               className="p-1.5 rounded-[8px] text-[var(--text-muted)] hover:bg-[var(--primary-light)] hover:text-[var(--primary)] transition-colors"

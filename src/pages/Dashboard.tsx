@@ -13,7 +13,7 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from 'recharts'
-import { CalendarCheck, CalendarClock, UserPlus, UserCheck, Bot, Clock } from 'lucide-react'
+import { CalendarClock, Users, Percent, Bot, Clock } from 'lucide-react'
 import { Card } from '../components/ui/Card'
 import { Badge, agendamentoStatusBadge } from '../components/ui/Badge'
 import { Skeleton } from '../components/ui/Skeleton'
@@ -39,9 +39,7 @@ const WEEKDAYS: { key: string; label: string }[] = [
 
 interface Metrics {
   agendamentos: number
-  comparecimentos: number
-  novosLeads: number
-  novosClientes: number
+  leads: number
 }
 
 export default function Dashboard() {
@@ -49,9 +47,8 @@ export default function Dashboard() {
   const { hours } = useClinic()
 
   const [loading, setLoading] = useState(true)
-  const [metrics, setMetrics] = useState<Metrics>({ agendamentos: 0, comparecimentos: 0, novosLeads: 0, novosClientes: 0 })
+  const [metrics, setMetrics] = useState<Metrics>({ agendamentos: 0, leads: 0 })
   const [leadsInRange, setLeadsInRange] = useState<Pick<Lead, 'inicio_atendimento'>[]>([])
-  const [procedimentos, setProcedimentos] = useState<{ nome: string; qtd: number }[]>([])
   const [proximos, setProximos] = useState<(Agendamento & { agenda?: { nome: string; cor: string } })[]>([])
 
   useEffect(() => {
@@ -61,16 +58,10 @@ export default function Dashboard() {
     async function run() {
       const { startISO, endISO } = filter.range
 
-      const [agendCount, compCount, leadsCount, clientesCount, leadsData, agendData, proximosData] = await Promise.all([
+      const [agendCount, leadsCount, leadsData, proximosData] = await Promise.all([
         supabase
           .from('agendamentos_estetica')
           .select('id', { count: 'exact', head: true })
-          .gte('data_hora_inicio', startISO)
-          .lte('data_hora_inicio', endISO),
-        supabase
-          .from('agendamentos_estetica')
-          .select('id', { count: 'exact', head: true })
-          .eq('status', 'compareceu')
           .gte('data_hora_inicio', startISO)
           .lte('data_hora_inicio', endISO),
         supabase
@@ -78,21 +69,11 @@ export default function Dashboard() {
           .select('id', { count: 'exact', head: true })
           .gte('inicio_atendimento', startISO)
           .lte('inicio_atendimento', endISO),
-        supabase
-          .from('clientes_estetica')
-          .select('id', { count: 'exact', head: true })
-          .gte('created_at', startISO)
-          .lte('created_at', endISO),
         supabase
           .from('leads_estetica')
           .select('inicio_atendimento')
           .gte('inicio_atendimento', startISO)
           .lte('inicio_atendimento', endISO),
-        supabase
-          .from('agendamentos_estetica')
-          .select('procedimento_nome')
-          .gte('data_hora_inicio', startISO)
-          .lte('data_hora_inicio', endISO),
         supabase
           .from('agendamentos_estetica')
           .select('*, agenda:agendas(nome, cor)')
@@ -106,23 +87,9 @@ export default function Dashboard() {
 
       setMetrics({
         agendamentos: agendCount.count ?? 0,
-        comparecimentos: compCount.count ?? 0,
-        novosLeads: leadsCount.count ?? 0,
-        novosClientes: clientesCount.count ?? 0,
+        leads: leadsCount.count ?? 0,
       })
       setLeadsInRange((leadsData.data as Pick<Lead, 'inicio_atendimento'>[]) ?? [])
-
-      const procCounts = new Map<string, number>()
-      for (const row of agendData.data ?? []) {
-        const nome = (row as any).procedimento_nome || 'Não informado'
-        procCounts.set(nome, (procCounts.get(nome) ?? 0) + 1)
-      }
-      const procList = [...procCounts.entries()]
-        .map(([nome, qtd]) => ({ nome, qtd }))
-        .sort((a, b) => b.qtd - a.qtd)
-        .slice(0, 8)
-      setProcedimentos(procList)
-
       setProximos((proximosData.data as unknown as (Agendamento & { agenda?: { nome: string; cor: string } })[]) ?? [])
 
       setLoading(false)
@@ -176,7 +143,7 @@ export default function Dashboard() {
     { name: 'Fora do horário', value: fora, color: 'var(--warning)' },
   ]
 
-  const maxProc = procedimentos[0]?.qtd ?? 1
+  const taxaConversao = metrics.leads > 0 ? (metrics.agendamentos / metrics.leads) * 100 : 0
 
   return (
     <div className="flex flex-col gap-6">
@@ -186,11 +153,10 @@ export default function Dashboard() {
         <DateRangeFilter filter={filter} />
       </Card>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <MetricCard icon={CalendarClock} label="Agendamentos do período" value={metrics.agendamentos} loading={loading} />
-        <MetricCard icon={CalendarCheck} label="Comparecimentos" value={metrics.comparecimentos} loading={loading} />
-        <MetricCard icon={UserPlus} label="Novos leads" value={metrics.novosLeads} loading={loading} />
-        <MetricCard icon={UserCheck} label="Novos clientes" value={metrics.novosClientes} loading={loading} />
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <MetricCard icon={Users} label="Leads" value={metrics.leads} loading={loading} />
+        <MetricCard icon={CalendarClock} label="Agendamentos" value={metrics.agendamentos} loading={loading} />
+        <MetricCard icon={Percent} label="Taxa de conversão" value={`${taxaConversao.toFixed(1)}%`} loading={loading} />
       </div>
 
       <Card>
@@ -272,59 +238,6 @@ export default function Dashboard() {
         </Card>
       </div>
 
-      <div className="grid lg:grid-cols-5 gap-4">
-        <Card className="lg:col-span-3">
-          <ChartHeader title="Procedimentos mais procurados" subtitle="Os serviços mais solicitados pelos seus leads no período" />
-          {loading ? (
-            <Skeleton className="h-64 w-full" />
-          ) : procedimentos.length === 0 ? (
-            <EmptyState icon={CalendarClock} title="Sem procedimentos no período" />
-          ) : (
-            <ResponsiveContainer width="100%" height={Math.max(200, procedimentos.length * 36)}>
-              <BarChart data={procedimentos} layout="vertical" margin={{ left: 24 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--border-card)" />
-                <XAxis type="number" allowDecimals={false} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} />
-                <YAxis type="category" dataKey="nome" width={140} tick={{ fontSize: 12, fill: 'var(--text-muted)' }} />
-                <Tooltip contentStyle={{ background: 'var(--bg-card)', border: '1px solid var(--border-card)', borderRadius: 8, fontSize: 13 }} />
-                <Bar dataKey="qtd" fill="var(--primary)" radius={[0, 4, 4, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          )}
-        </Card>
-
-        <Card className="lg:col-span-2">
-          <h3 className="font-heading text-lg text-[var(--text-main)] mb-4">Procedimentos em destaque</h3>
-          {loading ? (
-            <div className="flex flex-col gap-3">
-              {[...Array(4)].map((_, i) => (
-                <Skeleton key={i} className="h-8 w-full" />
-              ))}
-            </div>
-          ) : procedimentos.length === 0 ? (
-            <EmptyState icon={CalendarClock} title="Sem dados" />
-          ) : (
-            <div className="flex flex-col gap-3">
-              {procedimentos.map((p, i) => (
-                <div key={p.nome}>
-                  <div className="flex items-center justify-between text-sm mb-1">
-                    <span className="text-[var(--text-main)] truncate">
-                      {i + 1}º {p.nome}
-                    </span>
-                    <span className="text-[var(--text-muted)] shrink-0 ml-2">{p.qtd}</span>
-                  </div>
-                  <div className="h-1.5 rounded-full bg-[var(--primary-light)] overflow-hidden">
-                    <div
-                      className="h-full rounded-full bg-[var(--primary)]"
-                      style={{ width: `${(p.qtd / maxProc) * 100}%`, opacity: Math.max(0.3, 1 - i * 0.1) }}
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </Card>
-      </div>
-
       {!loading && fora > 0 && (
         <Card className="border-l-4 border-l-[var(--primary)] bg-[var(--primary-light)] flex items-start gap-3">
           <Bot size={22} className="text-[var(--primary)] shrink-0 mt-0.5" />
@@ -388,7 +301,7 @@ function MetricCard({
 }: {
   icon: React.ElementType
   label: string
-  value: number
+  value: number | string
   loading: boolean
 }) {
   return (
