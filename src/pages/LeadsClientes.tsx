@@ -6,6 +6,8 @@ import { Skeleton } from '../components/ui/Skeleton'
 import { EmptyState } from '../components/ui/EmptyState'
 import { Pagination } from '../components/ui/Pagination'
 import { DateRangeFilter } from '../components/ui/DateRangeFilter'
+import { ExportButtons } from '../components/ui/ExportButtons'
+import type { ExportColumn } from '../lib/exportData'
 import { LeadDrawer } from '../components/leads/LeadDrawer'
 import { ClienteDrawer } from '../components/leads/ClienteDrawer'
 import { useDateFilter } from '../lib/useDateFilter'
@@ -15,6 +17,24 @@ import type { Lead, Cliente } from '../types'
 
 type Tab = 'leads' | 'clientes'
 const PAGE_SIZE = 20
+
+const leadColumns: ExportColumn<Lead>[] = [
+  { header: 'Nome', value: l => l.nome_lead ?? 'Sem nome' },
+  { header: 'WhatsApp', value: l => l.whatsapp_lead },
+  { header: 'Procedimento', value: l => l.procedimento_interesse },
+  { header: 'Status', value: l => leadStatusBadge(l.status).label },
+  { header: 'Última mensagem', value: l => formatRelativeMinutes_(l.ultima_mensagem) },
+  { header: 'Agendamento', value: l => formatDateTimeBR(l.data_agendamento) },
+  { header: 'Iniciou em', value: l => formatDateTimeBR(l.inicio_atendimento) },
+]
+
+const clienteColumns: ExportColumn<ClienteRow>[] = [
+  { header: 'Nome', value: c => c.lead.nome_lead ?? 'Sem nome' },
+  { header: 'WhatsApp', value: c => c.lead.whatsapp_lead },
+  { header: 'Procedimentos realizados', value: c => c.procedimentosRealizados },
+  { header: 'Próximo agendamento', value: c => formatDateTimeBR(c.proximoAgendamento) },
+  { header: 'Cliente desde', value: c => formatDateBR(c.data_primeira_visita) },
+]
 
 interface ClienteRow extends Cliente {
   lead: Lead
@@ -140,6 +160,7 @@ export default function LeadsClientes() {
     )
   }, [clientes, search])
 
+  const periodo = `Período: ${formatDateBR(filter.range.startISO)} a ${formatDateBR(filter.range.endISO)}`
   const pagedLeads = filteredLeads.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
   const pagedClientes = filteredClientes.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
 
@@ -179,14 +200,33 @@ export default function LeadsClientes() {
         </TabButton>
       </div>
 
-      <div className="relative max-w-sm">
-        <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
-        <input
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-          placeholder="Buscar por nome ou WhatsApp"
-          className="w-full rounded-[8px] border border-[var(--border-card)] pl-9 pr-3 py-2 text-sm bg-[var(--bg-card)] text-[var(--text-main)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
-        />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="relative w-full max-w-sm">
+          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+          <input
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            placeholder="Buscar por nome ou WhatsApp"
+            className="w-full rounded-[8px] border border-[var(--border-card)] pl-9 pr-3 py-2 text-sm bg-[var(--bg-card)] text-[var(--text-main)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
+          />
+        </div>
+        {tab === 'leads' ? (
+          <ExportButtons
+            filename="leads"
+            title="Leads"
+            subtitle={periodo}
+            columns={leadColumns}
+            rows={filteredLeads}
+          />
+        ) : (
+          <ExportButtons
+            filename="clientes"
+            title="Clientes"
+            subtitle={periodo}
+            columns={clienteColumns}
+            rows={filteredClientes}
+          />
+        )}
       </div>
 
       <Card padding="none" className="overflow-hidden">
